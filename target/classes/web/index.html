@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabGuard — Lab OOS &amp; Batch Release Engine</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --border: #dde5ef;
+            --text: #152238;
+            --muted: #5a6b82;
+            --primary: #0f4c81;
+            --primary-hover: #0b3a63;
+            --pass-bg: #e6f6ec;
+            --pass-text: #146c38;
+            --oos-bg: #fdebec;
+            --oos-text: #b42318;
+            --warn-bg: #fef4e5;
+            --warn-text: #9a5b00;
+            --info-bg: #e8f1fb;
+            --info-text: #14539a;
+            --neutral-bg: #eef2f6;
+            --neutral-text: #475569;
+            --radius: 10px;
+            --shadow: 0 2px 10px rgba(15, 34, 58, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0b2d4d 0%, #0f4c81 100%);
+            color: #ffffff;
+            padding: 1.25rem 1.5rem;
+            box-shadow: 0 2px 12px rgba(11, 45, 77, 0.2);
+        }
+
+        .header-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.45rem;
+            letter-spacing: -0.01em;
+        }
+
+        .brand p {
+            margin: 0.2rem 0 0;
+            font-size: 0.88rem;
+            color: #c8def5;
+        }
+
+        .header-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 0.4rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            display: inline-block;
+        }
+
+        main {
+            max-width: 1320px;
+            margin: 1.5rem auto 3rem;
+            padding: 0 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem 1.15rem;
+            box-shadow: var(--shadow);
+        }
+
+        .kpi-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+
+        .kpi-value {
+            margin-top: 0.35rem;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .kpi-value.oos {
+            color: var(--oos-text);
+        }
+
+        .kpi-value.pass {
+            color: var(--pass-text);
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text);
+        }
+
+        .card-subtitle {
+            margin: 0.15rem 0 0;
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+
+        .forms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .batches-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        .batch-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--surface-alt);
+            overflow: hidden;
+        }
+
+        .batch-card-head {
+            padding: 0.95rem 1.15rem;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .batch-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.6rem 1rem;
+        }
+
+        .batch-code {
+            font-weight: 700;
+            font-size: 1.02rem;
+            color: var(--primary);
+        }
+
+        .batch-detail {
+            font-size: 0.86rem;
+            color: var(--muted);
+        }
+
+        .badge-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            align-items: center;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.22rem 0.62rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .badge-pass, .badge-approved {
+            background: var(--pass-bg);
+            color: var(--pass-text);
+        }
+
+        .badge-oos, .badge-rejected, .badge-blocked {
+            background: var(--oos-bg);
+            color: var(--oos-text);
+        }
+
+        .badge-pending_qa_review, .badge-qa_override {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+        }
+
+        .badge-in_testing, .badge-info {
+            background: var(--info-bg);
+            color: var(--info-text);
+        }
+
+        .badge-received, .badge-neutral {
+            background: var(--neutral-bg);
+            color: var(--neutral-text);
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.87rem;
+            background: var(--surface);
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.68rem 0.85rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            background: #f1f5fa;
+            color: #334155;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr.row-oos {
+            background: #fff7f7;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.56rem 0.72rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            color: var(--text);
+            background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 76px;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-top: 0.95rem;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 7px;
+            padding: 0.62rem 1.05rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            font-family: inherit;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-approve {
+            background: #15803d;
+            color: #ffffff;
+        }
+
+        .btn-approve:hover {
+            background: #116630;
+        }
+
+        .btn-reject {
+            background: #b91c1c;
+            color: #ffffff;
+        }
+
+        .btn-reject:hover {
+            background: #991b1b;
+        }
+
+        .btn-chip {
+            background: #eef4fa;
+            color: var(--primary);
+            border: 1px solid #cdddf0;
+            padding: 0.3rem 0.65rem;
+            font-size: 0.76rem;
+            border-radius: 999px;
+        }
+
+        .btn-chip:hover {
+            background: #dfeaf6;
+        }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .presets span {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .banner {
+            display: none;
+            margin-top: 0.9rem;
+            padding: 0.75rem 0.95rem;
+            border-radius: 8px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .banner.show {
+            display: block;
+        }
+
+        .banner.success {
+            background: var(--pass-bg);
+            color: var(--pass-text);
+            border-color: #b7e4c7;
+        }
+
+        .banner.error {
+            background: var(--oos-bg);
+            color: var(--oos-text);
+            border-color: #f5c2c7;
+        }
+
+        .empty-state {
+            padding: 1.15rem;
+            color: var(--muted);
+            font-size: 0.88rem;
+            text-align: center;
+            background: var(--surface);
+        }
+
+        .filter-inline {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-inline select {
+            width: auto;
+            min-width: 170px;
+            padding: 0.4rem 0.6rem;
+            font-size: 0.84rem;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 1rem;
+            }
+            main {
+                padding: 0 0.75rem;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-inner">
+        <div class="brand">
+            <h1>LabGuard — LIMS OOS &amp; Batch Release Engine</h1>
+            <p>Automated Specification Evaluation, Controlled QA Release Gating &amp; Immutable Audit Trail</p>
+        </div>
+        <div class="header-pill">
+            <span class="status-dot"></span>
+            <span>Rule Engine Active</span>
+        </div>
+    </div>
+</header>
+
+<main>
+    <section class="kpi-grid" aria-label="Laboratory Summary Metrics">
+        <div class="kpi-card">
+            <div class="kpi-label">Active Sample Batches</div>
+            <div class="kpi-value" id="kpi-batches">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Pending QA Review</div>
+            <div class="kpi-value" id="kpi-pending">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Out-of-Spec Readings</div>
+            <div class="kpi-value oos" id="kpi-oos">0</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Audit Log Entries</div>
+            <div class="kpi-value pass" id="kpi-audits">0</div>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="batches-heading">
+        <div class="card-header">
+            <div>
+                <h2 id="batches-heading">Sample Batches &amp; QC Readings</h2>
+                <p class="card-subtitle">Inclusive specification evaluation: <code>minSpec &lt;= measuredValue &lt;= maxSpec</code></p>
+            </div>
+        </div>
+        <div class="batches-grid" id="batches-container">
+            <div class="empty-state">Loading sample batches...</div>
+        </div>
+    </section>
+
+    <section class="forms-grid" aria-label="Laboratory Actions">
+        <!-- Add QC Reading Form -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2>Add QC Reading</h2>
+                    <p class="card-subtitle">Evaluates specification limits immediately and escalates OOS results.</p>
+                </div>
+            </div>
+
+            <div class="presets">
+                <span>Quick Fill:</span>
+                <button type="button" class="btn-chip" onclick="fillPreset('pass')">In-Spec Dissolution</button>
+                <button type="button" class="btn-chip" onclick="fillPreset('oos')">OOS Impurity Spike</button>
+                <button type="button" class="btn-chip" onclick="fillPreset('invalid')">Invalid Spec Range</button>
+            </div>
+
+            <form id="reading-form">
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="reading-sample">Sample Batch</label>
+                        <select id="reading-sample" name="sampleCode" required></select>
+                    </div>
+                    <div class="field">
+                        <label for="reading-test">Test Name</label>
+                        <input id="reading-test" name="testName" type="text" placeholder="e.g., Dissolution" required>
+                    </div>
+                    <div class="field">
+                        <label for="reading-unit">Unit</label>
+                        <input id="reading-unit" name="unit" type="text" placeholder="e.g., %, pH, mg/mL" required>
+                    </div>
+                    <div class="field">
+                        <label for="reading-measured">Measured Value</label>
+                        <input id="reading-measured" name="measuredValue" type="number" step="any" placeholder="e.g., 92.5" required>
+                    </div>
+                    <div class="field">
+                        <label for="reading-analyst">Analyst Name</label>
+                        <input id="reading-analyst" name="analystName" type="text" value="A. Sharma" required>
+                    </div>
+                    <div class="field">
+                        <label for="reading-min">Min Spec</label>
+                        <input id="reading-min" name="minSpec" type="number" step="any" placeholder="e.g., 80.0" required>
+                    </div>
+                    <div class="field">
+                        <label for="reading-max">Max Spec</label>
+                        <input id="reading-max" name="maxSpec" type="number" step="any" placeholder="e.g., 100.0" required>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="submit" class="btn-primary">Evaluate &amp; Record Reading</button>
+                </div>
+                <div id="reading-banner" class="banner" role="alert"></div>
+            </form>
+        </div>
+
+        <!-- Batch Release Controls -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2>Batch Release Controls</h2>
+                    <p class="card-subtitle">OOS batches require <code>QA_REVIEWER</code> role and a documented override reason.</p>
+                </div>
+            </div>
+
+            <form id="release-form">
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="release-sample">Target Batch</label>
+                        <select id="release-sample" name="sampleCode" required></select>
+                    </div>
+                    <div class="field full">
+                        <label for="release-actor">Reviewer / Actor</label>
+                        <select id="release-actor" name="actor">
+                            <option value="QA_REVIEWER">QA_REVIEWER (Authorized for OOS Override)</option>
+                            <option value="QA_REVIEWER: Dr. M. Patel">QA_REVIEWER: Dr. M. Patel</option>
+                            <option value="LAB_ANALYST">LAB_ANALYST (Standard — Cannot Override OOS)</option>
+                        </select>
+                    </div>
+                    <div class="field full">
+                        <label for="release-reason">QA Override / Rejection Reason</label>
+                        <textarea id="release-reason" name="reason"
+                                  placeholder="Optional for passing batches; mandatory for OOS override approval or batch rejection."></textarea>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn-approve" onclick="submitRelease('APPROVE')">Approve Batch</button>
+                    <button type="button" class="btn-reject" onclick="submitRelease('REJECT')">Reject Batch</button>
+                </div>
+                <div id="release-banner" class="banner" role="alert"></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="audit-heading">
+        <div class="card-header">
+            <div>
+                <h2 id="audit-heading">Live Immutable Audit Trail</h2>
+                <p class="card-subtitle">Chronological record of all readings, OOS detections, status transitions, blocks, and QA overrides.</p>
+            </div>
+            <div class="filter-inline">
+                <label for="audit-filter">Filter:</label>
+                <select id="audit-filter" onchange="renderAuditTable()">
+                    <option value="ALL">All Samples</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Sample Code</th>
+                    <th>Old Value &rarr; New Value</th>
+                    <th>Reason</th>
+                </tr>
+                </thead>
+                <tbody id="audit-tbody">
+                <tr>
+                    <td colspan="7" class="empty-state">Loading audit entries...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    let currentState = { batches: [], auditLogs: [] };
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatTimestamp(isoString) {
+        if (!isoString) return "-";
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return escapeHtml(isoString);
+        return date.toISOString().replace("T", " ").replace("Z", "Z");
+    }
+
+    function statusBadgeClass(status) {
+        const key = String(status || "").toLowerCase();
+        return "badge badge-" + key;
+    }
+
+    function actionBadgeClass(action) {
+        switch (action) {
+            case "OOS_DETECTED":
+            case "RELEASE_BLOCKED":
+                return "badge badge-blocked";
+            case "QA_OVERRIDE_APPROVED":
+                return "badge badge-qa_override";
+            case "STATUS_CHANGED":
+                return "badge badge-info";
+            default:
+                return "badge badge-neutral";
+        }
+    }
+
+    function showBanner(elementId, type, message) {
+        const el = document.getElementById(elementId);
+        el.className = "banner show " + type;
+        el.textContent = message;
+    }
+
+    function clearBanner(elementId) {
+        const el = document.getElementById(elementId);
+        el.className = "banner";
+        el.textContent = "";
+    }
+
+    function syncBatchSelects(batches) {
+        const selectIds = ["reading-sample", "release-sample"];
+        selectIds.forEach(id => {
+            const select = document.getElementById(id);
+            const prev = select.value;
+            select.innerHTML = batches.map(b =>
+                `<option value="${escapeHtml(b.sampleCode)}">${escapeHtml(b.sampleCode)} — ${escapeHtml(b.sampleType)} [${escapeHtml(b.status)}]</option>`
+            ).join("");
+            if (prev && batches.some(b => b.sampleCode === prev)) {
+                select.value = prev;
+            }
+        });
+
+        const auditFilter = document.getElementById("audit-filter");
+        const prevFilter = auditFilter.value || "ALL";
+        auditFilter.innerHTML = `<option value="ALL">All Samples</option>` + batches.map(b =>
+            `<option value="${escapeHtml(b.sampleCode)}">${escapeHtml(b.sampleCode)}</option>`
+        ).join("");
+        if (prevFilter === "ALL" || batches.some(b => b.sampleCode === prevFilter)) {
+            auditFilter.value = prevFilter;
+        }
+    }
+
+    function renderKpis(batches, auditLogs) {
+        const totalBatches = batches.length;
+        const pendingQa = batches.filter(b => b.status === "PENDING_QA_REVIEW").length;
+        const totalOos = batches.reduce((sum, b) => sum + (b.oosCount || 0), 0);
+
+        document.getElementById("kpi-batches").textContent = totalBatches;
+        document.getElementById("kpi-pending").textContent = pendingQa;
+        document.getElementById("kpi-oos").textContent = totalOos;
+        document.getElementById("kpi-audits").textContent = auditLogs.length;
+    }
+
+    function renderBatches(batches) {
+        const container = document.getElementById("batches-container");
+        if (!batches || batches.length === 0) {
+            container.innerHTML = `<div class="empty-state">No sample batches found.</div>`;
+            return;
+        }
+
+        container.innerHTML = batches.map(batch => {
+            const readingsRows = (batch.readings && batch.readings.length > 0)
+                ? batch.readings.map(r => `
+                    <tr class="${r.specResult === "OOS" ? "row-oos" : ""}">
+                        <td><strong>${escapeHtml(r.testName)}</strong></td>
+                        <td class="mono">${escapeHtml(r.measuredValue)} ${escapeHtml(r.unit)}</td>
+                        <td class="mono">[${escapeHtml(r.minSpec)}, ${escapeHtml(r.maxSpec)}] ${escapeHtml(r.unit)}</td>
+                        <td><span class="${r.specResult === "PASS" ? "badge badge-pass" : "badge badge-oos"}">${escapeHtml(r.specResult)}</span></td>
+                        <td>${escapeHtml(r.analystName)}</td>
+                        <td class="mono">${formatTimestamp(r.recordedAt)}</td>
+                    </tr>
+                `).join("")
+                : `<tr><td colspan="6" class="empty-state">No QC readings recorded yet.</td></tr>`;
+
+            const oosBadge = batch.hasOosReading
+                ? `<span class="badge badge-oos">${escapeHtml(batch.oosCount)} OOS FLAG</span>`
+                : `<span class="badge badge-pass">ALL IN-SPEC</span>`;
+
+            return `
+                <article class="batch-card">
+                    <div class="batch-card-head">
+                        <div class="batch-meta">
+                            <span class="batch-code">${escapeHtml(batch.sampleCode)}</span>
+                            <span class="batch-detail"><strong>Batch:</strong> ${escapeHtml(batch.batchNumber)}</span>
+                            <span class="batch-detail"><strong>Material:</strong> ${escapeHtml(batch.sampleType)}</span>
+                        </div>
+                        <div class="badge-group">
+                            ${oosBadge}
+                            <span class="${statusBadgeClass(batch.status)}">${escapeHtml(batch.status)}</span>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>QC Test</th>
+                                    <th>Measured Value</th>
+                                    <th>Specification Range</th>
+                                    <th>Result</th>
+                                    <th>Analyst</th>
+                                    <th>Recorded At (UTC)</th>
+                                </tr>
+                            </thead>
+                            <tbody>${readingsRows}</tbody>
+                        </table>
+                    </div>
+                </article>
+            `;
+        }).join("");
+    }
+
+    function renderAuditTable() {
+        const tbody = document.getElementById("audit-tbody");
+        const filter = document.getElementById("audit-filter").value;
+        const logs = (currentState.auditLogs || []).filter(entry =>
+            filter === "ALL" || entry.sampleCode === filter
+        );
+
+        if (logs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No audit log entries match the selected filter.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = logs.map((entry, idx) => `
+            <tr>
+                <td class="mono">${idx + 1}</td>
+                <td class="mono">${formatTimestamp(entry.timestamp)}</td>
+                <td>${escapeHtml(entry.actor)}</td>
+                <td><span class="${actionBadgeClass(entry.action)}">${escapeHtml(entry.action)}</span></td>
+                <td class="mono">${escapeHtml(entry.sampleCode)}</td>
+                <td class="mono">${escapeHtml(entry.oldValue || "NONE")} &rarr; ${escapeHtml(entry.newValue)}</td>
+                <td>${escapeHtml(entry.reason)}</td>
+            </tr>
+        `).join("");
+    }
+
+    function applyState(state) {
+        currentState = {
+            batches: state.batches || [],
+            auditLogs: state.auditLogs || []
+        };
+        renderKpis(currentState.batches, currentState.auditLogs);
+        syncBatchSelects(currentState.batches);
+        renderBatches(currentState.batches);
+        renderAuditTable();
+    }
+
+    async function fetchState() {
+        try {
+            const response = await fetch("/api/state", { cache: "no-store" });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to load application state.");
+            }
+            applyState(data);
+        } catch (err) {
+            document.getElementById("batches-container").innerHTML =
+                `<div class="empty-state">Error loading state: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function fillPreset(kind) {
+        clearBanner("reading-banner");
+        if (kind === "pass") {
+            document.getElementById("reading-test").value = "Dissolution (30 min)";
+            document.getElementById("reading-unit").value = "%";
+            document.getElementById("reading-measured").value = "91.50";
+            document.getElementById("reading-min").value = "80.00";
+            document.getElementById("reading-max").value = "100.00";
+            document.getElementById("reading-analyst").value = "A. Sharma";
+        } else if (kind === "oos") {
+            document.getElementById("reading-test").value = "Related Substances";
+            document.getElementById("reading-unit").value = "%";
+            document.getElementById("reading-measured").value = "0.85";
+            document.getElementById("reading-min").value = "0.00";
+            document.getElementById("reading-max").value = "0.50";
+            document.getElementById("reading-analyst").value = "R. Verma";
+        } else if (kind === "invalid") {
+            document.getElementById("reading-test").value = "Viscosity";
+            document.getElementById("reading-unit").value = "cP";
+            document.getElementById("reading-measured").value = "12.0";
+            document.getElementById("reading-min").value = "25.0";
+            document.getElementById("reading-max").value = "10.0";
+            document.getElementById("reading-analyst").value = "P. Nair";
+        }
+    }
+
+    document.getElementById("reading-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        clearBanner("reading-banner");
+
+        const payload = {
+            sampleCode: document.getElementById("reading-sample").value,
+            testName: document.getElementById("reading-test").value,
+            unit: document.getElementById("reading-unit").value,
+            measuredValue: Number(document.getElementById("reading-measured").value),
+            minSpec: Number(document.getElementById("reading-min").value),
+            maxSpec: Number(document.getElementById("reading-max").value),
+            analystName: document.getElementById("reading-analyst").value
+        };
+
+        try {
+            const response = await fetch("/api/readings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (data.batches && data.auditLogs) {
+                applyState(data);
+            }
+            if (!response.ok) {
+                showBanner("reading-banner", "error", data.error || "Unable to record QC reading.");
+                return;
+            }
+            const isOos = data.reading && data.reading.specResult === "OOS";
+            showBanner("reading-banner", isOos ? "error" : "success", data.message || "QC reading recorded.");
+        } catch (err) {
+            showBanner("reading-banner", "error", "Network error: " + err.message);
+        }
+    });
+
+    async function submitRelease(action) {
+        clearBanner("release-banner");
+
+        const payload = {
+            sampleCode: document.getElementById("release-sample").value,
+            action: action,
+            actor: document.getElementById("release-actor").value,
+            reason: document.getElementById("release-reason").value
+        };
+
+        try {
+            const response = await fetch("/api/release", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (data.batches && data.auditLogs) {
+                applyState(data);
+            }
+            if (!response.ok) {
+                showBanner("release-banner", "error", data.error || "Batch release action blocked.");
+                return;
+            }
+            showBanner("release-banner", "success", data.message || "Batch status updated.");
+            document.getElementById("release-reason").value = "";
+        } catch (err) {
+            showBanner("release-banner", "error", "Network error: " + err.message);
+        }
+    }
+
+    fetchState();
+</script>
+</body>
+</html>
